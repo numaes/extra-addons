@@ -1,5 +1,3 @@
-/* @odoo-module */
-
 import { patch } from "@web/core/utils/patch";
 
 import { Thread } from '@mail/core/common/thread';
@@ -11,9 +9,11 @@ patch(Thread.prototype, {
             this.props.thread.nonEmptyMessages :
             [...this.props.thread.nonEmptyMessages].reverse()
         );
-        if (!this.props.showTrackingMessages) {
+        if (!this.props.showNotificationMessages) {
             messages = messages.filter(
-                (msg) => msg.trackingValues.length == 0
+                (msg) => !['user_notification', 'notification'].includes(
+                    msg.message_type
+                )
             );
         }
         return messages;
@@ -22,5 +22,9 @@ patch(Thread.prototype, {
 
 Thread.props = [
     ...Thread.props,
-    'showTrackingMessages?',
+    'showNotificationMessages?',
 ];
+Thread.defaultProps = {
+    ...Thread.defaultProps,
+    showNotificationMessages: true,
+};

@@ -45,28 +45,28 @@
             <attribute name="class" add="d-none d-sm-inline" separator=" " />
         </xpath>
 
-        <xpath expr="//button[@t-if='props.hasAttachmentPreview and state.thread.attachmentsInWebClientView.length']" position="attributes">
-            <attribute name="t-if">props.isChatterAside and props.hasAttachmentPreview and state.thread.attachmentsInWebClientView.length</attribute>
+        <xpath expr="//button[@t-on-click='popoutAttachment']" position="attributes">
+            <attribute name="t-if" add="props.isChatterAside" separator=" and " />
         </xpath>
         <xpath expr="//button[@t-on-click='onClickSearch']" position="after">
         	<button
                 class="btn btn-link text-action px-1"
-                aria-label="Show/Hide Tracking"
-                title="Show/Hide Tracking"
-                t-on-click="onClickTrackingToggle"
+                aria-label="Show/Hide Notifications"
+                title="Show/Hide Notifications"
+                t-on-click="onClickNotificationsToggle"
                 t-att-disabled="state.isSearchOpen"
             >
                 <i
                     class="fa fa-lg"
                     t-att-class="{
-                        'fa-eye': state.showTracking,
-                        'fa-eye-slash': !state.showTracking,
+                        'fa-eye': state.showNotificationMessages,
+                        'fa-eye-slash': !state.showNotificationMessages,
                     }"
                 />
             </button>
         </xpath>
         <xpath expr="//Thread" position="attributes">
-            <attribute name="showTrackingMessages">state.showTracking</attribute>
+            <attribute name="showNotificationMessages">state.showNotificationMessages</attribute>
         </xpath>
     </t>
 </templates>
