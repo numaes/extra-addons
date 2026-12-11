@@ -2,6 +2,7 @@
 # License AGPL-3 - See http://www.gnu.org/licenses/agpl-3.0.html
 
 import base64
+from unittest.mock import patch
 
 import odoo.tests.common as common
 from odoo.exceptions import UserError
@@ -149,3 +150,73 @@ class TestAccountStatementImportFile(common.TransactionCase):
         )
         with self.assertRaises(UserError):
             import_wizard.import_single_statement(vals, result)
+
+    def test_import_file_button_reads_the_uploaded_bytes(self):
+        """[20.0] A Binary field holds a BinaryValue with the raw bytes, not the
+        base64 text: decoding it again handed the parsers garbage, and the
+        attachment was written to the removed `datas` field, so it was empty."""
+        content = b"TEST_STATEMENT_IMPORT\n"
+        received = []
+
+        def parse(wizard, data_file):
+            received.append(data_file)
+            return (
+                "EUR",
+                "1111111111",
+                [
+                    {
+                        "name": "Statement 1",
+                        "date": "2024-01-31",
+                        "transactions": [
+                            {
+                                "payment_ref": "Line 1",
+                                "date": "2024-01-31",
+                                "amount": 10.0,
+                                "unique_import_id": "ASIF-TEST-1",
+                            }
+                        ],
+                    }
+                ],
+            )
+
+        self.journal_1.currency_id = self.eur_currency
+        if "account.fiscal.period" in self.env:
+            # numa_account_extended refuses entries outside an open period
+            year = self.env["account.fiscal.years"].create(
+                {
+                    "name": "FY 2024",
+                    "code": "FY2024",
+                    "company_id": self.env.company.id,
+                    "date_start": "2024-01-01",
+                    "date_end": "2024-12-31",
+                    "state": "open",
+                }
+            )
+            self.env["account.fiscal.period"].create(
+                {
+                    "name": "P 2024",
+                    "code": "P2024",
+                    "company_id": self.env.company.id,
+                    "fiscal_year_id": year.id,
+                    "date_start": "2024-01-01",
+                    "date_end": "2024-12-31",
+                    "state": "open",
+                }
+            )
+        wizard = (
+            self.env["account.statement.import"]
+            .with_context(journal_id=self.journal_1.id)
+            .create(
+                {
+                    "statement_file": base64.b64encode(content).decode(),
+                    "statement_filename": "statement.txt",
+                }
+            )
+        )
+        with patch.object(type(wizard), "_parse_file", parse):
+            action = wizard.import_file_button()
+
+        self.assertEqual(received, [content])
+        statement = self.env["account.bank.statement"].search(action["domain"])
+        self.assertEqual(len(statement), 1)
+        self.assertEqual(statement.attachment_ids.raw.content, content)

@@ -1,7 +1,6 @@
 # Copyright 2004-2020 Odoo S.A.
 # Licence LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl-3.0).
 
-import base64
 import logging
 
 from odoo import api, fields, models
@@ -29,7 +28,9 @@ class AccountStatementImport(models.TransientModel):
             "notifications": [],  # list of text messages
         }
         logger.info("Start to import bank statement file %s", self.statement_filename)
-        file_data = base64.b64decode(self.statement_file)
+        # [20.0] A Binary field holds a BinaryValue with the raw bytes, not the
+        # base64 text it held up to 18.0.
+        file_data = self.statement_file.content
         self.import_single_file(file_data, result)
         logger.debug("result=%s", result)
         if not result["statement_ids"]:
@@ -79,7 +80,8 @@ class AccountStatementImport(models.TransientModel):
             "res_id": res_id,
             "company_id": st.company_id.id,
             "res_model": "account.bank.statement",
-            "datas": self.statement_file,
+            # [20.0] `datas` was removed from ir.attachment (create drops it).
+            "raw": self.statement_file.content,
         }
         return vals
 
